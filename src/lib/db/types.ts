@@ -67,11 +67,19 @@ export interface Piece extends BaseRecord {
   display: DisplayState;
 }
 
+/**
+ * Block boundaries are offsets in *active* session time (ms, pauses excluded),
+ * not wall-clock times, so pausing the session pauses the block countdown too.
+ */
 export interface SessionBlock {
   name: string;
   plannedMin: number;
-  startedAt?: number;
-  endedAt?: number;
+  /** What the block is for, shown as a hint (e.g. "with a drone"). */
+  hint?: string;
+  startMs?: number;
+  endMs?: number;
+  /** Set once the "time's up" chime has played, so a reload doesn't repeat it. */
+  chimed?: boolean;
 }
 
 export interface PiecePractised {
@@ -89,6 +97,10 @@ export interface Session extends BaseRecord {
   blocks: SessionBlock[];
   pieces: PiecePractised[];
   notes: string;
+  /** Wall-clock time the current pause began (absent when running). */
+  pausedAt?: number;
+  /** Total paused time so far, in ms. */
+  pausedMs?: number;
 }
 
 export interface Marker {

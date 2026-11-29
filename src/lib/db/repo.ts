@@ -33,7 +33,11 @@ export async function patch<T extends BaseRecord>(
   changes: Partial<T>
 ): Promise<void> {
   // Dexie's UpdateSpec typing doesn't play well with generics; the runtime shape is correct.
-  await table.update(id, { ...plain(changes), updatedAt: now() } as never);
+  // JSON drops undefined values, but for Dexie `{ field: undefined }` means "remove
+  // this field" - so carry explicit undefineds across.
+  const copy = plain(changes) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(changes)) if (v === undefined) copy[k] = undefined;
+  await table.update(id, { ...copy, updatedAt: now() } as never);
 }
 
 /** Soft delete: keep a tombstone so a future sync can propagate the deletion. */

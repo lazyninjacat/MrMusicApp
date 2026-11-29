@@ -12,6 +12,8 @@
   const PieceEdit = wrap({ asyncComponent: () => import('./routes/PieceEdit.svelte') });
   const Import = wrap({ asyncComponent: () => import('./routes/Import.svelte') });
   import UpdatePrompt from './components/UpdatePrompt.svelte';
+  import { activeSession, clock } from './lib/practice/active.svelte';
+  import { activeMs, formatClock } from './lib/practice/session';
 
   const routes = {
     '/': Library,
@@ -48,7 +50,12 @@
     {#each tabs as t (t.href)}
       <a href={'#' + t.href} class:active={isActive(t.href, router.location)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.icon} /></svg>
-        <span>{t.label}</span>
+        {#if t.href === '/session' && $activeSession}
+          <!-- A session is running: show its time so it's never forgotten in the background. -->
+          <span class="running" class:paused={!!$activeSession.pausedAt}>{formatClock(activeMs($activeSession, clock.now))}</span>
+        {:else}
+          <span>{t.label}</span>
+        {/if}
       </a>
     {/each}
   </nav>
@@ -79,5 +86,7 @@
     font-size: 0.75rem;
   }
   nav a.active { color: var(--accent); font-weight: 600; }
+  .running { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .running.paused { color: var(--muted); }
   nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 </style>
