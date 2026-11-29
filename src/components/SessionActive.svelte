@@ -9,7 +9,7 @@
     activeMs, currentBlockIndex, blockRemainingMs, blockElapsedMs, goToBlock,
     pausePatch, resumePatch, endPatch, formatClock, formatSpan, isPaused
   } from '../lib/practice/session';
-  import { chime, unlockAudio } from '../lib/practice/chime';
+  import { unlockAudio } from '../lib/practice/chime';
   import { holdWakeLock } from '../lib/platform/wakelock';
   import PiecePicker from './PiecePicker.svelte';
 
@@ -31,13 +31,8 @@
   // Fixed for this component instance (keyed per session); safe to use after it ends.
   const sessionId = untrack(() => s.id);
 
-  // Time's up: chime once per block. The flag is stored so a reload won't repeat it.
-  $effect(() => {
-    if (!block || paused || block.chimed || remaining > 0) return;
-    chime();
-    const blocks = s.blocks.map((b, i) => (i === cur ? { ...b, chimed: true } : b));
-    void updateSession(s.id, { blocks });
-  });
+  // The "time's up" chime is handled app-wide by SessionWatcher, so it also
+  // sounds while a chart is open.
 
   // Keep the screen on during a session so the timer stays visible.
   const release = holdWakeLock();

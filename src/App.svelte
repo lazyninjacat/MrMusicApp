@@ -12,6 +12,7 @@
   const PieceEdit = wrap({ asyncComponent: () => import('./routes/PieceEdit.svelte') });
   const Import = wrap({ asyncComponent: () => import('./routes/Import.svelte') });
   import UpdatePrompt from './components/UpdatePrompt.svelte';
+  import SessionWatcher from './components/SessionWatcher.svelte';
   import { activeSession, clock } from './lib/practice/active.svelte';
   import { activeMs, formatClock } from './lib/practice/session';
 
@@ -62,6 +63,7 @@
 {/if}
 
 <UpdatePrompt />
+<SessionWatcher />
 
 <style>
   nav {
