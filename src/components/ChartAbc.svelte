@@ -20,6 +20,35 @@
   // General MIDI programs: 40 violin, 25 steel guitar, 0 piano.
   const PROGRAM: Record<string, number> = { fiddle: 40, guitar: 25, piano: 0 };
 
+  // A staff line starts a new part if it opens with a start-repeat, follows a line
+  // that ended with a repeat/double bar, or carries a P: part label.
+  type El = { el_type?: string; type?: string };
+  function partStartLines(tune: TuneObject): number[] {
+    const music = (tune.lines as unknown as { staff?: { voices?: El[][] }[] }[]).filter((l) => l.staff?.length);
+    const starts: number[] = [];
+    music.forEach((line, i) => {
+      const voice = line.staff?.[0]?.voices?.[0] ?? [];
+      const prev = music[i - 1]?.staff?.[0]?.voices?.[0] ?? [];
+      const firstBar = voice.find((e) => e.el_type === 'bar' || e.el_type === 'note');
+      const lastPrev = [...prev].reverse().find((e) => e.el_type === 'bar');
+      const opens = firstBar?.el_type === 'bar' && /left_repeat|dbl_repeat/.test(firstBar.type ?? '');
+      const prevClosed = !!lastPrev && /right_repeat|dbl_repeat|thin_thick|thick_thin|bar_thin_thin/.test(lastPrev.type ?? '');
+      const labelled = voice.some((e) => e.el_type === 'part');
+      // Wrapped lines often don't break at part boundaries: a ":| |:" or "||" in the
+      // middle of this line means a part starts on it.
+      const firstNote = voice.findIndex((e) => e.el_type === 'note');
+      const lastNote = voice.length - 1 - [...voice].reverse().findIndex((e) => e.el_type === 'note');
+      const midBoundary = voice.some(
+        (e, idx) =>
+          e.el_type === 'bar' && idx > firstNote && idx < lastNote &&
+          /repeat|thin_thick|thick_thin|thin_thin/.test(e.type ?? '')
+      );
+      if (i === 0 || opens || prevClosed || labelled || midBoundary) starts.push(i);
+    });
+    // Couldn't find parts? Step one staff line at a time instead.
+    return starts.length > 1 ? starts : music.map((_, i) => i);
+  }
+
   // Highlight the notes being played so you can follow along on the page.
   const cursor = {
     onEvent(ev: NoteTimingEvent) {
@@ -47,6 +76,8 @@
         staffwidth: large ? 420 : 740
       });
       visual = tunes[0];
+      // Mark which rendered staff lines start a part (A part, B part...) for step mode.
+      paper.dataset.partLines = visual ? partStartLines(visual).join(',') : '';
       const warnings = visual?.warnings ?? [];
       error = warnings.length ? `The notation has ${warnings.length} problem(s); it may not display exactly as written.` : '';
     } catch (e) {
