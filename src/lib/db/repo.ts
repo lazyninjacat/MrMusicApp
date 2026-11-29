@@ -7,9 +7,18 @@ export const now = (): number => Date.now();
 
 type NewRecord<T extends BaseRecord> = Omit<T, keyof BaseRecord> & Partial<BaseRecord>;
 
+/**
+ * Records are plain JSON by design (backups and sync depend on it). Copying here
+ * also strips Svelte's reactive proxies, which IndexedDB refuses to store
+ * (DataCloneError) - so callers can pass $state data directly.
+ */
+export function plain<T>(data: T): T {
+  return JSON.parse(JSON.stringify(data)) as T;
+}
+
 export function stamp<T extends BaseRecord>(data: NewRecord<T>): T {
   const t = now();
-  return { ...data, id: data.id ?? uuid(), createdAt: data.createdAt ?? t, updatedAt: t } as T;
+  return { ...plain(data), id: data.id ?? uuid(), createdAt: data.createdAt ?? t, updatedAt: t } as T;
 }
 
 export async function insert<T extends BaseRecord>(table: Table<T, string>, data: NewRecord<T>): Promise<T> {
@@ -24,7 +33,7 @@ export async function patch<T extends BaseRecord>(
   changes: Partial<T>
 ): Promise<void> {
   // Dexie's UpdateSpec typing doesn't play well with generics; the runtime shape is correct.
-  await table.update(id, { ...changes, updatedAt: now() } as never);
+  await table.update(id, { ...plain(changes), updatedAt: now() } as never);
 }
 
 /** Soft delete: keep a tombstone so a future sync can propagate the deletion. */

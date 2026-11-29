@@ -3,14 +3,41 @@
   import { prefs, savePrefs, applyPrefsToDocument, type Theme } from '../lib/prefs.svelte';
   import { requestPersistence, storageStatus, formatBytes, type StorageStatus } from '../lib/platform/persist';
   import { ACTION_LABELS, DEFAULT_KEYMAP, keyLabel, type PedalAction } from '../lib/platform/keys';
+  import { exportBackup, deliverFile } from '../lib/backup/export';
+  import type { BackupScope } from '../lib/backup/format';
+  import { getSetting, setSetting } from '../lib/db/repo';
 
   let status = $state<StorageStatus | null>(null);
   let learning = $state<PedalAction | null>(null);
+  let exporting = $state<BackupScope | null>(null);
+  let exportMsg = $state('');
+  let lastExport = $state<number | null>(null);
 
   async function refresh() {
     status = await storageStatus();
+    lastExport = await getSetting<number | null>('lastExportAt', null);
   }
   onMount(refresh);
+
+  async function doExport(scope: BackupScope) {
+    exporting = scope;
+    exportMsg = '';
+    try {
+      const r = await exportBackup(scope);
+      const how = await deliverFile(r.blob, r.filename);
+      await setSetting('lastExportAt', Date.now());
+      lastExport = Date.now();
+      exportMsg =
+        `${how === 'shared' ? 'Shared' : 'Downloaded'} ${r.filename}: ${r.pieces} pieces` +
+        (scope === 'full' ? `, ${r.mediaFiles} recording(s)` : '') +
+        (r.missingMedia ? ` (${r.missingMedia} recording file(s) were missing)` : '') +
+        '.';
+    } catch (e) {
+      exportMsg = 'Export failed: ' + (e as Error).message;
+    } finally {
+      exporting = null;
+    }
+  }
 
   function setTheme(t: Theme) {
     prefs.theme = t;
@@ -120,8 +147,25 @@
   </section>
 
   <section class="card stack">
-    <h2>Backup</h2>
-    <p class="muted small">Export and import arrive in step 6.</p>
+    <h2>Backup and moving songs between devices</h2>
+    <p class="muted small">
+      <strong>Library</strong> is a small file with your tunes and songs: add songs on the computer, export, then
+      import on the phone (send it via Drive, Quick Share or email). <strong>Full backup</strong> also includes
+      sessions, settings and recordings.
+    </p>
+    <div class="row">
+      <button class="primary" disabled={!!exporting} onclick={() => doExport('library')}>
+        {exporting === 'library' ? 'Exporting…' : 'Export library'}
+      </button>
+      <button disabled={!!exporting} onclick={() => doExport('full')}>
+        {exporting === 'full' ? 'Exporting…' : 'Full backup'}
+      </button>
+      <a class="btn" href="#/import">Import…</a>
+    </div>
+    {#if exportMsg}<p class="small">{exportMsg}</p>{/if}
+    <p class="muted small">
+      {lastExport ? `Last exported ${new Date(lastExport).toLocaleString()}.` : 'Not exported yet.'}
+    </p>
   </section>
 
   <p class="muted small">Version {__APP_VERSION__}</p>

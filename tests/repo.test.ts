@@ -47,3 +47,13 @@ describe('repo helpers', () => {
     expect(r.id).toBe('abc');
   });
 });
+
+describe('plain records', () => {
+  it('stores data wrapped in a Proxy (like Svelte $state)', async () => {
+    const proxied = new Proxy({ title: 'Proxied', instruments: new Proxy(['guitar'], {}) }, {});
+    const p = await addPiece(proxied as never);
+    expect((await db.pieces.get(p.id))!.instruments).toEqual(['guitar']);
+    await updatePiece(p.id, { tags: new Proxy(['a'], {}) } as never);
+    expect((await db.pieces.get(p.id))!.tags).toEqual(['a']);
+  });
+});

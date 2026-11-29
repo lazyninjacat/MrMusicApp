@@ -51,17 +51,29 @@ export interface Rendered {
   shapeKey?: string;
 }
 
-// The key a song sounds in moves with `transpose`. With a capo on fret N, the
-// player fingers shapes N semitones lower than what sounds, so shapes move by
-// (transpose - capo).
+/** The capo the chart was written for, from its {capo: N} directive (0 if none). */
+export function writtenCapo(song: Song): number {
+  const raw = Array.isArray(song.capo) ? song.capo[0] : song.capo;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+// Charts (ChordPro {capo:}, Ultimate Guitar "Capo 2") write chords as the shapes
+// you play with that capo on. So:
+//   sounding = written + writtenCapo + transpose
+//   shapes   = sounding - myCapo = written + transpose - (myCapo - writtenCapo)
+// e.g. written D shapes, capo 2 -> sounds in E. Set my capo to 0 -> play E shapes.
 export function renderChordPro(text: string, opts: RenderOptions): Rendered {
   const song = parseChordPro(text);
-  const shapes = song.transpose(opts.transpose - opts.capo);
+  const wc = writtenCapo(song);
+  const shapesDelta = opts.transpose - (opts.capo - wc);
+  const shapes = song.transpose(shapesDelta);
   const html = new HtmlDivFormatter().format(shapes);
-  const baseKey = song.key ?? undefined;
+  const writtenKey = song.key ?? undefined;
+  const soundDelta = wc + opts.transpose;
   return {
     html,
-    soundingKey: baseKey ? (opts.transpose ? song.transpose(opts.transpose).key ?? baseKey : baseKey) : undefined,
-    shapeKey: baseKey && opts.capo ? shapes.key ?? undefined : undefined
+    soundingKey: writtenKey ? (soundDelta ? song.transpose(soundDelta).key ?? writtenKey : writtenKey) : undefined,
+    shapeKey: writtenKey && opts.capo ? (shapesDelta ? shapes.key ?? undefined : writtenKey) : undefined
   };
 }

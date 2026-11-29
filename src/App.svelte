@@ -10,6 +10,7 @@
   // Piece screens pull in the notation libraries (abcjs, ChordSheetJS), so they load on demand.
   const PieceView = wrap({ asyncComponent: () => import('./routes/PieceView.svelte') });
   const PieceEdit = wrap({ asyncComponent: () => import('./routes/PieceEdit.svelte') });
+  const Import = wrap({ asyncComponent: () => import('./routes/Import.svelte') });
   import UpdatePrompt from './components/UpdatePrompt.svelte';
 
   const routes = {
@@ -20,6 +21,7 @@
     '/session': Session,
     '/takes': Takes,
     '/settings': Settings,
+    '/import': Import,
     '*': NotFound
   };
 

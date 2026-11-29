@@ -139,8 +139,13 @@
       await updatePiece(existing.id, plain);
       replace('/piece/' + existing.id);
     } else {
-      const plain = $state.snapshot({ ...data, practice: { readiness } }) as Piece;
-      const p = await addPiece(plain);
+      // Start with the capo the chart was written for, so its chord shapes show as written.
+      const chartCapo = format === 'chordpro' ? chordProMeta(body).capo ?? 0 : 0;
+      const p = await addPiece({
+        ...(data as Piece),
+        practice: { readiness },
+        display: { transpose: 0, capo: chartCapo, scrollSpeed: 1, scrollMode: 'smooth' }
+      });
       replace('/piece/' + p.id);
     }
   }

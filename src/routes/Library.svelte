@@ -123,6 +123,7 @@
     <div class="empty card">
       <p><strong>Your library is empty.</strong></p>
       <p>Use <em>Quick add</em> for a tune you only know by ear, or <em>Add</em> to paste ABC or a chord chart.</p>
+      <p>Already have songs in a spreadsheet, or a library file from another device? <a href="#/import">Import them</a>.</p>
     </div>
   {:else if filtered.length === 0}
     <p class="empty">Nothing matches. <button class="ghost" onclick={() => { q = ''; clearFilters(); }}>Show all</button></p>

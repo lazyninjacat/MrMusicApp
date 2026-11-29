@@ -76,6 +76,18 @@ describe('ChordPro', () => {
     const b = renderChordPro(CHORDPRO, { transpose: 12, capo: 0 }).html;
     expect(b).toBe(a);
   });
+  it('chart written for capo 2: shows the written shapes, sounds 2 higher', () => {
+    const chart = '{key: D}\n{capo: 2}\n[D]Walking [G]down';
+    const asWritten = renderChordPro(chart, { transpose: 0, capo: 2 });
+    expect(asWritten.html).toContain('>D<');
+    expect(asWritten.html).toContain('>G<');
+    expect(asWritten.soundingKey).toBe('E');
+    expect(asWritten.shapeKey).toBe('D');
+    const noCapo = renderChordPro(chart, { transpose: 0, capo: 0 });
+    expect(noCapo.html).toContain('>E<');
+    expect(noCapo.html).toContain('>A<');
+    expect(noCapo.soundingKey).toBe('E');
+  });
   it('converts chords over words to ChordPro', () => {
     const out = chordsOverWordsToChordPro(UG, 'Wild Mountain Thyme');
     expect(out).toContain('{title: Wild Mountain Thyme}');
