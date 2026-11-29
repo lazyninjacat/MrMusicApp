@@ -5,10 +5,18 @@
   import Takes from './routes/Takes.svelte';
   import Settings from './routes/Settings.svelte';
   import NotFound from './routes/NotFound.svelte';
+  import { wrap } from 'svelte-spa-router/wrap';
+
+  // Piece screens pull in the notation libraries (abcjs, ChordSheetJS), so they load on demand.
+  const PieceView = wrap({ asyncComponent: () => import('./routes/PieceView.svelte') });
+  const PieceEdit = wrap({ asyncComponent: () => import('./routes/PieceEdit.svelte') });
   import UpdatePrompt from './components/UpdatePrompt.svelte';
 
   const routes = {
     '/': Library,
+    '/add': PieceEdit,
+    '/piece/:id': PieceView,
+    '/piece/:id/edit': PieceEdit,
     '/session': Session,
     '/takes': Takes,
     '/settings': Settings,

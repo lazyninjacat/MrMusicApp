@@ -32,7 +32,20 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            // abcjs playback fetches instrument samples from this CDN. Keep them once
+            // fetched so slow playback works offline after the first play.
+            urlPattern: /^https:\/\/paulrosen\.github\.io\/midi-js-soundfonts\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'soundfonts',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          }
+        ]
       }
     })
   ],

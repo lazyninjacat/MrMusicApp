@@ -4,6 +4,13 @@
   // 'prompt' mode: a new version waits until the user taps Reload, so the app never
   // swaps code underneath an active practice session or recording.
   const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW();
+
+  // The offline notice is informational, so it clears itself.
+  $effect(() => {
+    if (!$offlineReady) return;
+    const t = setTimeout(() => offlineReady.set(false), 4000);
+    return () => clearTimeout(t);
+  });
 </script>
 
 {#if $needRefresh}
