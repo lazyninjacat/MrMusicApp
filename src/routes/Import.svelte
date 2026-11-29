@@ -12,7 +12,9 @@
     | { kind: 'csv'; candidates: CsvCandidate[]; problem?: string }
     | { kind: 'done'; message: string };
 
-  let stage = $state<Stage>({ kind: 'pick' });
+  // $state.raw: the stage holds whole backups; deep proxies are unnecessary (it's only
+  // ever replaced, never mutated) and IndexedDB can't store proxied records.
+  let stage = $state.raw<Stage>({ kind: 'pick' });
   let error = $state('');
   let busy = $state(false);
   let pasted = $state('');

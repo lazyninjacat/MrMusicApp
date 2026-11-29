@@ -1,6 +1,7 @@
 import { unzip } from 'fflate';
 import type { Table } from 'dexie';
 import { db } from '../db/schema';
+import { plain } from '../db/repo';
 import type { BaseRecord, Setting } from '../db/types';
 import { writeMedia, readMedia, opfsSupported } from '../media/opfs';
 import { isBackupData, mediaPath, type BackupData, type BackupTables } from './format';
@@ -81,16 +82,19 @@ export async function applyImport(plan: ImportPlan, mode: 'merge' | 'replace'): 
   let pieces = 0;
   await db.transaction('rw', [...tables.map(table), db.settings], async () => {
     for (const name of tables) {
-      const rows =
+      // plain(): the plan may have been held in Svelte $state, whose proxies
+      // IndexedDB can't clone.
+      const rows = plain(
         mode === 'replace'
           ? (backup.data.tables[name] as BaseRecord[])
-          : (plan.merges[name]?.toPut ?? []);
+          : (plan.merges[name]?.toPut ?? [])
+      );
       if (mode === 'replace') await table(name).clear();
       await table(name).bulkPut(rows);
       records += rows.length;
       if (name === 'pieces') pieces = rows.filter((r) => !r.deletedAt).length;
     }
-    const settings = mode === 'replace' ? backup.data.settings ?? [] : plan.settingsToPut;
+    const settings = plain(mode === 'replace' ? backup.data.settings ?? [] : plan.settingsToPut);
     if (settings.length) await db.settings.bulkPut(settings);
   });
 

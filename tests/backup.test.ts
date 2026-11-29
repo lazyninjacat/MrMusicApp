@@ -140,3 +140,23 @@ More words"`;
     expect(problem).toMatch(/title/);
   });
 });
+
+describe('import with reactive (proxied) plan', () => {
+  // Mimics Svelte $state: every nested object/array is wrapped in a Proxy.
+  const deepProxy = <T>(v: T): T => {
+    if (v === null || typeof v !== 'object' || v instanceof Map || ArrayBuffer.isView(v)) return v;
+    for (const k of Object.keys(v as object)) (v as Record<string, unknown>)[k] = deepProxy((v as Record<string, unknown>)[k]);
+    return new Proxy(v as object, {}) as T;
+  };
+
+  it('merge and replace both succeed', async () => {
+    await addPiece({ title: 'Song A', tags: ['x'] });
+    const data = await buildBackupData('full');
+    await Promise.all(db.tables.map((t) => t.clear()));
+    for (const mode of ['merge', 'replace'] as const) {
+      const plan = deepProxy(await planImport(await readBackupFile(new File([JSON.stringify(data)], 'b.json'))));
+      await expect(applyImport(plan, mode)).resolves.toMatchObject({ pieces: 1 });
+    }
+    expect((await listPieces()).map((p) => p.title)).toEqual(['Song A']);
+  });
+});
