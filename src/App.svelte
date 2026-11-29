@@ -13,6 +13,7 @@
   const Import = wrap({ asyncComponent: () => import('./routes/Import.svelte') });
   import UpdatePrompt from './components/UpdatePrompt.svelte';
   import SessionWatcher from './components/SessionWatcher.svelte';
+  import Recorder from './components/Recorder.svelte';
   import { activeSession, clock } from './lib/practice/active.svelte';
   import { activeMs, formatClock } from './lib/practice/session';
 
@@ -64,6 +65,7 @@
 
 <UpdatePrompt />
 <SessionWatcher />
+<Recorder />
 
 <style>
   nav {

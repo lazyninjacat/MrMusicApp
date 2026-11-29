@@ -1,5 +1,6 @@
 import type { Table } from 'dexie';
 import { db } from './schema';
+import { deleteMedia } from '../media/opfs';
 import type { BaseRecord, Instrument, Piece, Session, Take } from './types';
 
 export const uuid = (): string => crypto.randomUUID();
@@ -96,6 +97,12 @@ export async function listSessions(): Promise<Session[]> {
 
 export const addTake = (t: NewRecord<Take>) => insert(db.takes, t);
 export const updateTake = (id: string, c: Partial<Take>) => patch(db.takes, id, c);
+
+/** Tombstones the record (for sync) and frees the media file straight away. */
+export async function deleteTake(t: Take): Promise<void> {
+  await softDelete(db.takes, t.id);
+  await deleteMedia(t.file);
+}
 
 export async function listTakes(filter?: { pieceId?: string; sessionId?: string }): Promise<Take[]> {
   let all = await db.takes.orderBy('createdAt').reverse().toArray();

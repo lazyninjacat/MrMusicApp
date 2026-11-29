@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { db } from '../src/lib/db/schema';
 import { addPiece, updatePiece, deletePiece, listPieces, updatePieceDisplay, stamp } from '../src/lib/db/repo';
+import { addTake, deleteTake, listTakes } from '../src/lib/db/repo';
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
@@ -55,5 +56,18 @@ describe('plain records', () => {
     expect((await db.pieces.get(p.id))!.instruments).toEqual(['guitar']);
     await updatePiece(p.id, { tags: new Proxy(['a'], {}) } as never);
     expect((await db.pieces.get(p.id))!.tags).toEqual(['a']);
+  });
+});
+
+describe('takes', () => {
+  it('lists newest first, filters by piece, and tombstones on delete', async () => {
+    const base = { kind: 'audio' as const, mimeType: 'audio/mp4', sizeBytes: 10, durationMs: 1000, starred: false, markers: [] };
+    const a = await addTake({ ...base, file: 'a.m4a', pieceId: 'p1', createdAt: 1 });
+    await addTake({ ...base, file: 'b.m4a', createdAt: 2 });
+    expect((await listTakes()).map((t) => t.file)).toEqual(['b.m4a', 'a.m4a']);
+    expect((await listTakes({ pieceId: 'p1' })).map((t) => t.file)).toEqual(['a.m4a']);
+    await deleteTake(a); // no OPFS in tests: the file delete is a no-op
+    expect((await listTakes()).map((t) => t.file)).toEqual(['b.m4a']);
+    expect((await db.takes.get(a.id))?.deletedAt).toBeTruthy();
   });
 });

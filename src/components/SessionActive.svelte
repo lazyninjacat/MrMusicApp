@@ -12,6 +12,7 @@
   import { unlockAudio } from '../lib/practice/chime';
   import { holdWakeLock } from '../lib/platform/wakelock';
   import PiecePicker from './PiecePicker.svelte';
+  import { openRecorder } from '../lib/media/recorder-ui.svelte';
 
   let { session: s, onended }: { session: Session; onended?: (summary: string) => void } = $props();
 
@@ -114,6 +115,7 @@
       <span class="chip cap">{s.instrument}</span>
       <span class="chip">{s.templateName ?? 'Free play'}</span>
       <span class="grow"></span>
+      <button onclick={() => openRecorder()} aria-label="Record a take">● Rec</button>
       <button onclick={togglePause}>{paused ? '▶ Resume' : '❚❚ Pause'}</button>
     </div>
 

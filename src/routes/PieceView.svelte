@@ -8,6 +8,7 @@
   import { estimateAbc, estimateChordPro, formatDuration } from '../lib/music/timing';
   import { actionFor } from '../lib/platform/keys';
   import { holdWakeLock } from '../lib/platform/wakelock';
+  import { openRecorder, recorderUI } from '../lib/media/recorder-ui.svelte';
   import { prefs, savePrefs, applyPrefsToDocument } from '../lib/prefs.svelte';
   // Notation libraries are large; load them only when a chart is opened.
   const loadAbc = () => import('../components/ChartAbc.svelte');
@@ -22,6 +23,10 @@
     return liveQuery(() => db.pieces.get(id));
   });
   let p = $derived($piece);
+  let takeCount = $derived.by(() => {
+    const id = params.id;
+    return liveQuery(() => db.takes.where('pieceId').equals(id).filter((t) => !t.deletedAt).count());
+  });
 
   // ---- Scroll state (per piece, saved back to the piece) ----
   let chartEl: HTMLElement | undefined = $state();
@@ -108,7 +113,8 @@
 
   // ---- Pedal / keyboard ----
   function onKey(e: KeyboardEvent) {
-    if (!p || p.format === 'none' || (e.repeat && e.key === ' ')) return;
+    // The recorder sheet sits on top: pedal presses mustn't scroll the chart underneath.
+    if (!p || p.format === 'none' || recorderUI.open || (e.repeat && e.key === ' ')) return;
     const action = actionFor(e, prefs.keymap);
     if (!action) return;
     e.preventDefault();
@@ -175,9 +181,11 @@
         {[p.tuneType, p.key, p.bpm ? `${p.bpm} bpm` : '', p.practice.readiness ? READINESS_LABELS[p.practice.readiness] : '']
           .filter(Boolean)
           .join(' · ')}
+        {#if $takeCount}<a class="takes" href={'#/takes?piece=' + p.id}>· {$takeCount} take{$takeCount > 1 ? 's' : ''}</a>{/if}
       </div>
     </div>
     <button class="icon" class:primary={prefs.largeType} onclick={blurAfter(toggleLarge)} aria-label="Large type" title="Large type">Aa</button>
+    <button class="icon rec" onclick={blurAfter(() => { scroller.pause(); openRecorder({ pieceId: p!.id }); })} aria-label="Record a take" title="Record a take">●</button>
     <a class="btn" href={'#/piece/' + p.id + '/edit'}>Edit</a>
   </header>
 
@@ -259,6 +267,8 @@
 {/if}
 
 <style>
+  .rec { color: var(--danger); }
+  .takes { color: inherit; }
   .bar {
     position: sticky; top: 0; z-index: 10;
     display: flex; align-items: center; gap: 0.5rem;
